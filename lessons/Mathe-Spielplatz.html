@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mathe-Spielplatz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fdfdfb; --grid:#dfe8f3; --ink:#1d2a3a; --muted:#5b6778; --line:#c9d3df;
+  --ten:#2563c9; --ten-soft:#dbe6f8; --one:#d93a3a; --one-soft:#fbe0de;
+  --mark:#f5c400; --good:#1d8a5a; --btn:#ffffff; --on-ten:#ffffff;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#1d2823; --grid:#26332d; --ink:#eef2ea; --muted:#a8b5ad; --line:#3a4a42;
+    --ten:#7fb0ff; --ten-soft:#253446; --one:#ff7b6e; --one-soft:#45282a;
+    --mark:#ffd84d; --good:#5fd39b; --btn:#24302a; --on-ten:#0f1a24;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1d2823; --grid:#26332d; --ink:#eef2ea; --muted:#a8b5ad; --line:#3a4a42;
+  --ten:#7fb0ff; --ten-soft:#253446; --one:#ff7b6e; --one-soft:#45282a;
+  --mark:#ffd84d; --good:#5fd39b; --btn:#24302a; --on-ten:#0f1a24;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; color:var(--ink); background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:20px 20px;
+  font-family:"Andika","Comic Neue","Trebuchet MS",system-ui,sans-serif;
+  font-size:17px; line-height:1.45; -webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:620px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:30px;line-height:1.1;margin:4px 0;letter-spacing:-.01em}
+h1 .plus{color:var(--one)} h1 .eq{color:var(--ten)}
+.lang{min-width:52px}
+nav{display:flex;gap:6px;margin:16px 0 14px;overflow-x:auto;padding-bottom:2px}
+nav button{flex:0 0 auto;border-radius:12px 12px 4px 4px;border:2px solid var(--line);background:var(--btn)}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+section{display:none} section.on{display:block}
+.sheet{background:var(--paper);border:2px solid var(--line);border-radius:6px;padding:16px}
+button{
+  font:inherit;font-weight:700;color:var(--ink);background:var(--btn);
+  border:2px solid var(--ink);border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;
+}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--ten);border-color:var(--ten);color:var(--on-ten)}
+button.on-op{background:var(--ink);color:var(--paper)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.stepper .slabel{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+.stepper .srow{display:flex;gap:6px;align-items:center}
+.stepper output{min-width:42px;text-align:center;font-size:24px;font-weight:700}
+.c-ten{color:var(--ten)} .c-one{color:var(--one)}
+.tip{margin-top:16px;font-size:15px;color:var(--muted);border-left:4px solid var(--mark);padding:2px 0 2px 10px}
+.big{font-size:44px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.eq{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.small{font-size:15px;color:var(--muted)}
+.status{min-height:28px;font-weight:700;margin-top:8px}
+.status.good{color:var(--good)}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.yay{animation:yay .6s ease-out}
+@keyframes yay{30%{transform:scale(1.12) rotate(-3deg)}60%{transform:scale(1.05) rotate(2deg)}}
+
+/* Tens & ones */
+.pvtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.words{font-size:22px;font-weight:700}
+.board{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px}
+.col{flex:1 1 auto;min-width:140px}
+.col h3{margin:0 0 8px;font-size:16px}
+.rods{display:flex;flex-wrap:wrap;gap:4px;min-height:146px;align-items:flex-end}
+.rod{display:grid;grid-template-rows:repeat(10,11px);gap:2px;padding:2px;background:var(--ten-soft);border-radius:4px}
+.rod i{width:11px;background:var(--ten);border-radius:2px}
+.frame{display:grid;grid-template-columns:repeat(5,26px);gap:5px;padding:6px;border:2px solid var(--line);border-radius:6px;width:max-content}
+.frame i{width:26px;height:26px;border-radius:50%;border:2px dashed var(--line)}
+.frame i.on{background:var(--one);border:2px solid var(--one)}
+.flash{min-height:26px;font-weight:700;color:var(--ten);opacity:0;transition:opacity .3s}
+.flash.show{opacity:1}
+
+/* Number line */
+.nlbox{overflow-x:auto;margin-top:8px}
+.nlsvg{width:100%;min-width:300px;display:block}
+.nlsvg .axis{stroke:var(--ink);stroke-width:2}
+.nlsvg .tick{stroke:var(--ink);stroke-width:1}
+.nlsvg .tick.big{stroke-width:2}
+.nlsvg .tl{fill:var(--muted);font-size:12px;text-anchor:middle}
+.nlsvg .arc{fill:none;stroke-width:3;stroke-linecap:round}
+.nlsvg .arc.ten{stroke:var(--ten)} .nlsvg .arc.one{stroke:var(--one)}
+.nlsvg .ah.ten{fill:var(--ten)} .nlsvg .ah.one{fill:var(--one)}
+.nlsvg .jl{font-size:14px;font-weight:700;text-anchor:middle}
+.nlsvg .jl.ten{fill:var(--ten)} .nlsvg .jl.one{fill:var(--one)}
+.nlsvg .mk{font-size:15px;font-weight:700;text-anchor:middle;fill:var(--ink)}
+.nlsvg .mk.end{fill:var(--good)}
+.nlsvg .dot{fill:var(--ink)} .nlsvg .dot.end{fill:var(--good)}
+.steps{margin:10px 0 0;padding:0;list-style:none;font-variant-numeric:tabular-nums;font-size:19px}
+.steps li{padding:2px 0}
+
+/* Multiplication */
+.mulsvg{display:block;margin:14px auto 4px;height:auto}
+#mulG{transform-box:view-box}
+
+/* Sharing */
+.pile{display:flex;flex-wrap:wrap;gap:5px;min-height:24px;padding:8px;border:2px dashed var(--line);border-radius:8px;margin-top:6px}
+.cookie{width:16px;height:16px;border-radius:50%;background:var(--one)}
+.plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}
+.plate{min-height:92px;border:2px solid var(--ink);border-radius:50%;display:flex;flex-wrap:wrap;gap:4px;align-content:center;justify-content:center;padding:14px;aspect-ratio:1}
+.plate .cookie{width:13px;height:13px}
+.count{font-size:13px;color:var(--muted);text-align:center;margin-top:2px}
+
+@media (prefers-reduced-motion: reduce){
+  .pop,.yay{animation:none}
+  #mulG{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Mathe<span class="plus">+</span>Spielplatz</h1>
+    <button class="lang" id="langBtn" aria-label="Sprache / Language">EN</button>
+  </header>
+
+  <nav role="tablist">
+    <button role="tab" data-tab="pv" aria-selected="true" data-i18n="tab_pv"></button>
+    <button role="tab" data-tab="nl" aria-selected="false" data-i18n="tab_nl"></button>
+    <button role="tab" data-tab="mul" aria-selected="false" data-i18n="tab_mul"></button>
+    <button role="tab" data-tab="dv" aria-selected="false" data-i18n="tab_dv"></button>
+  </nav>
+
+  <!-- Tens & ones -->
+  <section id="pv" class="on">
+    <div class="sheet">
+      <div class="pvtop">
+        <div class="big" id="pvNum"></div>
+        <div class="words" id="pvWords"></div>
+      </div>
+      <div class="small" id="pvHint"></div>
+      <div class="board">
+        <div class="col"><h3 class="c-ten" id="pvTensL"></h3><div class="rods" id="pvRods"></div></div>
+        <div class="col"><h3 class="c-one" id="pvOnesL"></h3><div class="frame" id="pvFrame"></div></div>
+      </div>
+      <div class="flash" id="pvFlash"></div>
+      <div class="row" style="margin-top:6px">
+        <button data-k="pv.n" data-d="-10" class="c-ten">−10</button>
+        <button data-k="pv.n" data-d="-1" class="c-one">−1</button>
+        <button data-k="pv.n" data-d="1" class="c-one">+1</button>
+        <button data-k="pv.n" data-d="10" class="c-ten">+10</button>
+        <button id="pvTask" class="go" data-i18n="pv_task"></button>
+      </div>
+      <div class="status" id="pvStatus"></div>
+    </div>
+    <p class="tip" data-i18n="pv_tip"></p>
+  </section>
+
+  <!-- Number line -->
+  <section id="nl">
+    <div class="sheet">
+      <div class="eq" id="nlQ"></div>
+      <div class="nlbox" id="nlBox"></div>
+      <ul class="steps" id="nlSteps"></ul>
+      <div class="row" style="margin-top:10px"><button id="nlNext" class="go"></button></div>
+      <div class="controls">
+        <div class="stepper"><span class="slabel" data-i18n="nl_start"></span><div class="srow">
+          <button data-k="nl.a" data-d="-10">−10</button><button data-k="nl.a" data-d="-1">−1</button>
+          <output id="o-nl-a"></output>
+          <button data-k="nl.a" data-d="1">+1</button><button data-k="nl.a" data-d="10">+10</button></div></div>
+        <div class="stepper"><span class="slabel">&nbsp;</span><div class="srow">
+          <button id="opPlus">+</button><button id="opMinus">−</button></div></div>
+        <div class="stepper"><span class="slabel" data-i18n="nl_amount"></span><div class="srow">
+          <button data-k="nl.b" data-d="-10">−10</button><button data-k="nl.b" data-d="-1">−1</button>
+          <output id="o-nl-b"></output>
+          <button data-k="nl.b" data-d="1">+1</button><button data-k="nl.b" data-d="10">+10</button></div></div>
+      </div>
+    </div>
+    <p class="tip" data-i18n="nl_tip"></p>
+  </section>
+
+  <!-- Multiplication -->
+  <section id="mul">
+    <div class="sheet">
+      <div class="eq" id="mulEq"></div>
+      <div class="small" id="mulDesc"></div>
+      <svg class="mulsvg" id="mulSvg" xmlns="http://www.w3.org/2000/svg"><g id="mulG"></g></svg>
+      <div class="status" id="mulNote"></div>
+      <div class="row">
+        <button id="mulCount" data-i18n="mul_count"></button>
+        <button id="mulRot" class="go" data-i18n="mul_rotate"></button>
+      </div>
+      <div class="controls">
+        <div class="stepper"><span class="slabel" data-i18n="mul_rows"></span><div class="srow">
+          <button data-k="mul.rows" data-d="-1">−</button><output id="o-mul-rows"></output><button data-k="mul.rows" data-d="1">+</button></div></div>
+        <div class="stepper"><span class="slabel" data-i18n="mul_cols"></span><div class="srow">
+          <button data-k="mul.cols" data-d="-1">−</button><output id="o-mul-cols"></output><button data-k="mul.cols" data-d="1">+</button></div></div>
+      </div>
+    </div>
+    <p class="tip" data-i18n="mul_tip"></p>
+  </section>
+
+  <!-- Sharing -->
+  <section id="dv">
+    <div class="sheet">
+      <div class="eq" id="dvEq"></div>
+      <div class="small" data-i18n="div_pile"></div>
+      <div class="pile" id="dvPile"></div>
+      <div class="plates" id="dvPlates"></div>
+      <div class="status" id="dvRes"></div>
+      <div class="row"><button id="dvGo" class="go"></button></div>
+      <div class="controls">
+        <div class="stepper"><span class="slabel" data-i18n="div_total"></span><div class="srow">
+          <button data-k="dv.total" data-d="-1">−</button><output id="o-dv-total"></output><button data-k="dv.total" data-d="1">+</button></div></div>
+        <div class="stepper"><span class="slabel" data-i18n="div_plates"></span><div class="srow">
+          <button data-k="dv.plates" data-d="-1">−</button><output id="o-dv-plates"></output><button data-k="dv.plates" data-d="1">+</button></div></div>
+      </div>
+    </div>
+    <p class="tip" data-i18n="div_tip"></p>
+  </section>
+</div>
+
+<script>
+const T={
+  de:{
+    title:'Mathe<span class="plus">+</span>Spielplatz', doc:'Mathe-Spielplatz',
+    tab_pv:'Zehner & Einer', tab_nl:'Plus & Minus', tab_mul:'Mal', tab_dv:'Teilen',
+    tens:'Zehner', ones:'Einer', pv_task:'Aufgabe', pv_build:'Lege die Zahl', pv_done:'Geschafft! 🎉',
+    pv_bundle:'10 Einer = 1 Zehner!', pv_unbundle:'1 Zehner = 10 Einer!',
+    pv_hint:'Wir sagen die Einer zuerst, aber wir schreiben den Zehner zuerst.',
+    pv_tip:'Frag: Was passiert, wenn wir 10 Einer haben? Und wie viele fehlen noch bis zum vollen Zehner?',
+    nl_start:'Startzahl', nl_amount:'Wie viel?', nl_next:'Nächster Sprung', nl_again:'Nochmal',
+    nl_tip:'Erst die Zehner springen, dann bis zum vollen Zehner, dann den Rest.',
+    times:'·', mul_rows:'Reihen', mul_cols:'Je Reihe', mul_rotate:'Drehen ↻', mul_count:'Zählen',
+    mul_desc:(r,c)=>`${r} ${r===1?'Reihe':'Reihen'} mit je ${c} ${c===1?'Punkt':'Punkten'}`,
+    mul_same:'Gedreht – und immer noch gleich viele Punkte!',
+    mul_tip:'Tipp auf „Zählen“, um Reihe für Reihe weiterzuzählen. „Drehen“ zeigt: 3 · 4 und 4 · 3 sind gleich viel.',
+    divs:':', div_total:'Kekse', div_plates:'Teller', div_go:'Verteilen', div_again:'Nochmal',
+    div_pile:'Noch zu verteilen', div_rest:'Rest', div_check:'Probe',
+    div_each:n=>`Jeder Teller bekommt ${n}.`,
+    div_left:n=>n===0?'Nichts bleibt übrig.':`${n} ${n===1?'bleibt':'bleiben'} übrig.`,
+    div_tip:'Teilen heißt gerecht verteilen: Jeder bekommt einen, dann noch einen – bis es nicht mehr für alle reicht.'
+  },
+  en:{
+    title:'Math<span class="plus">+</span>Playground', doc:'Math Playground',
+    tab_pv:'Tens & Ones', tab_nl:'Plus & Minus', tab_mul:'Times', tab_dv:'Sharing',
+    tens:'Tens', ones:'Ones', pv_task:'Challenge', pv_build:'Build the number', pv_done:'You did it! 🎉',
+    pv_bundle:'10 ones = 1 ten!', pv_unbundle:'1 ten = 10 ones!',
+    pv_hint:'',
+    pv_tip:'Ask: what happens when we have 10 ones? How many more do we need to make a full ten?',
+    nl_start:'Start', nl_amount:'How much?', nl_next:'Next jump', nl_again:'Again',
+    nl_tip:'Jump the tens first, then to the next full ten, then the rest.',
+    times:'×', mul_rows:'Rows', mul_cols:'In each row', mul_rotate:'Turn ↻', mul_count:'Count',
+    mul_desc:(r,c)=>`${r} ${r===1?'row':'rows'} of ${c}`,
+    mul_same:'Turned – and still the same number of dots!',
+    mul_tip:'Tap “Count” to count row by row. “Turn” shows that 3 × 4 and 4 × 3 are the same amount.',
+    divs:'÷', div_total:'Cookies', div_plates:'Plates', div_go:'Share', div_again:'Again',
+    div_pile:'Still to share', div_rest:'R', div_check:'Check',
+    div_each:n=>`Each plate gets ${n}.`,
+    div_left:n=>n===0?'Nothing is left over.':`${n} ${n===1?'is':'are'} left over.`,
+    div_tip:'Sharing means everyone gets one, then one more – until there aren’t enough to go around.'
+  }
+};
+let lang='de';
+try{const s=localStorage.getItem('mathlang'); if(s==='de'||s==='en') lang=s;}catch(e){}
+const t=k=>T[lang][k];
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const MINUS='−';
+
+/* ---------- number words ---------- */
+function wordsDE(n){
+  const b=['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+  const tw=['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'];
+  if(n===100) return [['hundert','ten']];
+  if(n===0) return [['null','']];
+  if(n<10) return [[b[n],'one']];
+  if(n===10) return [['zehn','ten']];
+  if(n<13) return [[b[n],'']];
+  const tn=Math.floor(n/10), o=n%10;
+  if(tn===1){const pre={3:'drei',4:'vier',5:'fünf',6:'sech',7:'sieb',8:'acht',9:'neun'}[o]; return [[pre,'one'],['zehn','ten']];}
+  if(o===0) return [[tw[tn],'ten']];
+  return [[o===1?'ein':b[o],'one'],['und',''],[tw[tn],'ten']];
+}
+function wordsEN(n){
+  const b=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+  const tw=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  if(n===100) return [['one hundred','ten']];
+  if(n<20) return [[b[n], n===0?'':n<10?'one':n===10?'ten':'']];
+  const tn=Math.floor(n/10), o=n%10;
+  if(o===0) return [[tw[tn],'ten']];
+  return [[tw[tn],'ten'],['-',''],[b[o],'one']];
+}
+const seg=a=>a.map(([w,c])=>`<span class="${c?'c-'+c:''}">${w}</span>`).join('');
+
+/* ---------- tens & ones ---------- */
+const pv={n:23,target:null,pop:null};
+let flashTimer;
+function pvFlash(msg){
+  const el=$('#pvFlash'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(flashTimer); flashTimer=setTimeout(()=>el.classList.remove('show'),1800);
+}
+function renderPV(){
+  const n=pv.n, tn=Math.floor(n/10), o=n%10;
+  $('#pvNum').innerHTML=(tn?`<span class="c-ten">${tn}</span>`:'')+`<span class="c-one">${o}</span>`;
+  const w=lang==='de'?wordsDE(n):wordsEN(n);
+  $('#pvWords').innerHTML=seg(w);
+  $('#pvHint').textContent=(lang==='de'&&w.length===3)?t('pv_hint'):'';
+  $('#pvTensL').textContent=`${t('tens')}: ${tn}`;
+  $('#pvOnesL').textContent=`${t('ones')}: ${o}`;
+  let r=''; for(let i=0;i<tn;i++) r+=`<div class="rod${pv.pop==='ten'&&i===tn-1?' pop':''}">${'<i></i>'.repeat(10)}</div>`;
+  $('#pvRods').innerHTML=r;
+  let f=''; for(let i=0;i<10;i++) f+=`<i class="${i<o?'on':''}${pv.pop==='one'&&i===o-1?' pop':''}"></i>`;
+  $('#pvFrame').innerHTML=f;
+  pv.pop=null;
+  const st=$('#pvStatus');
+  if(pv.target===null){st.textContent='';st.className='status';}
+  else if(n===pv.target){st.textContent=`${t('pv_done')} ${n}`;st.className='status good yay';}
+  else{st.innerHTML=`${t('pv_build')} <span class="c-ten">${Math.floor(pv.target/10)}</span><span class="c-one">${pv.target%10}</span>`;st.className='status';}
+}
+function setPV(d){
+  const old=pv.n; pv.n=clamp(pv.n+d,0,100);
+  if(pv.n===old) return;
+  if(Math.abs(d)===10) pv.pop=d>0?'ten':null;
+  else if(d===1) pv.pop=pv.n%10===0?'ten':'one';
+  if(d===1&&pv.n%10===0) pvFlash(t('pv_bundle'));
+  if(d===-1&&old%10===0) pvFlash(t('pv_unbundle'));
+  renderPV();
+}
+$('#pvTask').onclick=()=>{let x; do{x=11+Math.floor(Math.random()*89);}while(x===pv.n); pv.target=x; renderPV();};
+
+/* ---------- number line ---------- */
+const nl={a:38,op:'+',b:25,step:0};
+function nlJumps(){
+  const s=nl.op==='+'?1:-1, tens=Math.floor(nl.b/10)*10, ones=nl.b%10, js=[];
+  let cur=nl.a;
+  if(tens){js.push(s*tens); cur+=s*tens;}
+  if(ones){
+    const gap=s>0?(10-cur%10)%10:cur%10;
+    if(gap>0&&gap<ones){js.push(s*gap); js.push(s*(ones-gap));}
+    else js.push(s*ones);
+  }
+  return js;
+}
+function renderNL(){
+  const js=nlJumps(), res=nl.a+(nl.op==='+'?nl.b:-nl.b), done=nl.step>=js.length, opS=nl.op==='+'?'+':MINUS;
+  $('#o-nl-a').textContent=nl.a; $('#o-nl-b').textContent=nl.b;
+  $('#opPlus').classList.toggle('on-op',nl.op==='+'); $('#opMinus').classList.toggle('on-op',nl.op==='-');
+  $('#nlQ').innerHTML=`${nl.a} ${opS} ${nl.b} = ${done?`<span style="color:var(--good)">${res}</span>`:'?'}`;
+  let lo=Math.floor(Math.min(nl.a,res)/10)*10, hi=Math.ceil(Math.max(nl.a,res)/10)*10;
+  if(hi-lo<20){ if(hi+10<=100) hi+=10; if(hi-lo<20) lo=Math.max(0,lo-10); }
+  const W=360,PX=18,Y=92,H=160, X=v=>PX+(v-lo)/(hi-lo)*(W-2*PX), dense=hi-lo>50;
+  let s=`<svg class="nlsvg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>
+    <marker id="ah-ten" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="ah ten" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ah-one" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="ah one" d="M0 0L10 5L0 10z"/></marker></defs>`;
+  s+=`<line class="axis" x1="${PX-8}" y1="${Y}" x2="${W-PX+8}" y2="${Y}"/>`;
+  for(let v=lo;v<=hi;v++){
+    const m10=v%10===0, m5=v%5===0; if(dense&&!m5) continue;
+    const h=m10?9:m5?6:3.5, x=X(v);
+    s+=`<line class="tick${m10?' big':''}" x1="${x}" y1="${Y-h}" x2="${x}" y2="${Y+h}"/>`;
+    if(m10) s+=`<text class="tl" x="${x}" y="${Y+24}">${v}</text>`;
+  }
+  let cur=nl.a; const lines=[];
+  for(let i=0;i<nl.step;i++){
+    const j=js[i], x1=X(cur), x2=X(cur+j), w=Math.abs(x2-x1), h=Math.max(16,Math.min(62,w*.55)), cls=Math.abs(j)>=10?'ten':'one', mx=(x1+x2)/2;
+    s+=`<path class="arc ${cls}" d="M${x1} ${Y-2} Q${mx} ${Y-2-2*h} ${x2} ${Y-2}" marker-end="url(#ah-${cls})"/>`;
+    s+=`<text class="jl ${cls}" x="${mx}" y="${Y-h-8}">${j>0?'+':MINUS}${Math.abs(j)}</text>`;
+    lines.push(`<li>${cur} ${j>0?'+':MINUS} <span class="c-${cls}">${Math.abs(j)}</span> = ${cur+j}</li>`);
+    cur+=j;
+  }
+  s+=`<circle class="dot" cx="${X(nl.a)}" cy="${Y}" r="5"/><text class="mk" x="${X(nl.a)}" y="${Y+42}">${nl.a}</text>`;
+  if(done&&js.length){
+    const close=Math.abs(X(res)-X(nl.a))<26;
+    s+=`<circle class="dot end" cx="${X(res)}" cy="${Y}" r="5"/><text class="mk end" x="${X(res)}" y="${Y+(close?60:42)}">${res}</text>`;
+  } else if(nl.step>0){ s+=`<circle class="dot" cx="${X(cur)}" cy="${Y}" r="4"/>`; }
+  s+='</svg>';
+  $('#nlBox').innerHTML=s;
+  $('#nlSteps').innerHTML=lines.join('');
+  $('#nlNext').textContent=done?t('nl_again'):t('nl_next');
+}
+function fixNL(){ nl.b=clamp(nl.b,0,nl.op==='+'?100-nl.a:nl.a); nl.step=0; renderNL(); }
+$('#nlNext').onclick=()=>{ const n=nlJumps().length; nl.step=nl.step>=n?0:nl.step+1; renderNL(); };
+$('#opPlus').onclick=()=>{nl.op='+';fixNL();};
+$('#opMinus').onclick=()=>{nl.op='-';fixNL();};
+
+/* ---------- multiplication ---------- */
+const PAL=['#2563c9','#d93a3a','#1d8a5a','#e09a00','#8a4fd8','#d6457a','#0f9bb0','#6b8e23','#c0622a','#5a6acf'];
+const NS='http://www.w3.org/2000/svg', CELL=36;
+const mul={rows:3,cols:4,rotated:false,count:0,dots:[],busy:false};
+function buildMul(){
+  const g=$('#mulG'); g.innerHTML=''; mul.dots=[];
+  for(let r=0;r<mul.rows;r++) for(let c=0;c<mul.cols;c++){
+    const el=document.createElementNS(NS,'circle'); el.setAttribute('fill',PAL[r%PAL.length]);
+    g.appendChild(el); mul.dots.push({el,r,c});
+  }
+  mul.rotated=false; mul.count=0; layoutMul(); textMul();
+}
+function layoutMul(){
+  const n=Math.max(mul.rows,mul.cols), S=n*CELL, svg=$('#mulSvg');
+  svg.setAttribute('viewBox',`0 0 ${S} ${S}`); svg.style.width=`min(100%, ${S}px)`;
+  const ox=(n-mul.cols)*CELL/2, oy=(n-mul.rows)*CELL/2;
+  mul.dots.forEach(d=>{
+    d.el.setAttribute('cx',ox+d.c*CELL+CELL/2); d.el.setAttribute('cy',oy+d.r*CELL+CELL/2); d.el.setAttribute('r',CELL*.36);
+    d.el.style.opacity=(mul.count>0&&d.r>=mul.count)?.2:1;
+  });
+  $('#o-mul-rows').textContent=mul.rows; $('#o-mul-cols').textContent=mul.cols;
+}
+function textMul(){
+  const {rows:r,cols:c}=mul;
+  $('#mulEq').textContent=`${r} ${t('times')} ${c} = `+(r>1?Array(r).fill(c).join(' + ')+' = ':'')+(r*c);
+  $('#mulDesc').textContent=t('mul_desc')(r,c);
+  const note=$('#mulNote');
+  if(mul.count>0){ note.textContent=Array.from({length:mul.count},(_,i)=>(i+1)*c).join(' → '); note.className='status'; }
+  else if(mul.rotated){ note.textContent=t('mul_same'); note.className='status good'; }
+  else { note.textContent=''; note.className='status'; }
+}
+$('#mulCount').onclick=()=>{ if(mul.busy) return; mul.count=mul.count>=mul.rows?0:mul.count+1; layoutMul(); textMul(); };
+$('#mulRot').onclick=()=>{
+  if(mul.busy) return; mul.busy=true; mul.count=0; layoutMul();
+  const g=$('#mulG'), S=Math.max(mul.rows,mul.cols)*CELL;
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  g.style.transformOrigin=`${S/2}px ${S/2}px`;
+  g.style.transition=reduce?'none':'transform .8s cubic-bezier(.5,0,.3,1)';
+  g.style.transform='rotate(90deg)';
+  setTimeout(()=>{
+    g.style.transition='none'; g.style.transform='none';
+    const R=mul.rows; mul.dots.forEach(d=>{const nr=d.c, nc=R-1-d.r; d.r=nr; d.c=nc;});
+    [mul.rows,mul.cols]=[mul.cols,mul.rows]; mul.rotated=!mul.rotated;
+    layoutMul(); g.getBoundingClientRect(); mul.busy=false; textMul();
+  }, reduce?20:850);
+};
+
+/* ---------- sharing ---------- */
+const dv={total:14,plates:3,dealt:0,timer:null,done:false};
+function renderDv(pop){
+  const k=dv.plates, q=Math.floor(dv.total/k), r=dv.total%k;
+  $('#o-dv-total').textContent=dv.total; $('#o-dv-plates').textContent=k;
+  $('#dvPile').innerHTML='<span class="cookie"></span>'.repeat(dv.total-dv.dealt);
+  const last=(dv.dealt-1)%k; let p='';
+  for(let i=0;i<k;i++){
+    const c=Math.floor(dv.dealt/k)+(i<dv.dealt%k?1:0); let dots='';
+    for(let j=0;j<c;j++) dots+=`<span class="cookie${pop&&i===last&&j===c-1?' pop':''}"></span>`;
+    p+=`<div><div class="plate">${dots}</div><div class="count">${c}</div></div>`;
+  }
+  $('#dvPlates').innerHTML=p;
+  const ds=t('divs');
+  if(dv.done){
+    $('#dvEq').innerHTML=`${dv.total} ${ds} ${k} = <span style="color:var(--good)">${q}</span>${r?` ${t('div_rest')} <span class="c-one">${r}</span>`:''}`;
+    $('#dvRes').innerHTML=`${t('div_each')(q)} ${t('div_left')(r)}<br><span class="small">${t('div_check')}: ${q} ${t('times')} ${k}${r?` + ${r}`:''} = ${dv.total}</span>`;
+    $('#dvRes').className='status good';
+  } else {
+    $('#dvEq').textContent=`${dv.total} ${ds} ${k} = ?`;
+    $('#dvRes').textContent=''; $('#dvRes').className='status';
+  }
+  const go=$('#dvGo'); go.textContent=dv.done?t('div_again'):t('div_go'); go.disabled=!!dv.timer;
+}
+function resetDv(){ clearInterval(dv.timer); dv.timer=null; dv.dealt=0; dv.done=false; renderDv(); }
+$('#dvGo').onclick=()=>{
+  if(dv.timer) return;
+  if(dv.done){ resetDv(); return; }
+  const N=Math.floor(dv.total/dv.plates)*dv.plates;
+  if(N===0){ dv.done=true; renderDv(); return; }
+  const ms=Math.max(90,Math.min(380,3200/N));
+  dv.timer=setInterval(()=>{
+    dv.dealt++;
+    if(dv.dealt>=N){ clearInterval(dv.timer); dv.timer=null; dv.done=true; }
+    renderDv(true);
+  },ms);
+  renderDv();
+};
+
+/* ---------- shared wiring ---------- */
+const setters={
+  'pv.n':setPV,
+  'nl.a':d=>{nl.a=clamp(nl.a+d,0,100); fixNL();},
+  'nl.b':d=>{nl.b+=d; fixNL();},
+  'mul.rows':d=>{if(mul.busy) return; mul.rows=clamp(mul.rows+d,1,10); buildMul();},
+  'mul.cols':d=>{if(mul.busy) return; mul.cols=clamp(mul.cols+d,1,10); buildMul();},
+  'dv.total':d=>{dv.total=clamp(dv.total+d,0,30); resetDv();},
+  'dv.plates':d=>{dv.plates=clamp(dv.plates+d,1,6); resetDv();}
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]'); if(b) setters[b.dataset.k](+b.dataset.d);
+  const tab=e.target.closest('[data-tab]');
+  if(tab){
+    document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===tab));
+    document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===tab.dataset.tab));
+  }
+});
+function applyLang(){
+  document.documentElement.lang=lang; document.title=t('doc');
+  $('#title').innerHTML=t('title'); $('#langBtn').textContent=lang==='de'?'EN':'DE';
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  renderPV(); renderNL(); textMul(); renderDv();
+}
+$('#langBtn').onclick=()=>{ lang=lang==='de'?'en':'de'; try{localStorage.setItem('mathlang',lang);}catch(e){} applyLang(); };
+
+buildMul(); applyLang();
+</script>
+</body>
+</html>
