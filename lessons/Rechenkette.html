@@ -95,6 +95,11 @@ button.sel{background:var(--ink);color:var(--paper)}
 .nlsvg .jl.a{fill:var(--ten)} .nlsvg .jl.b{fill:var(--one)}
 .nlsvg .mk{font-size:15px;font-weight:700;text-anchor:middle;fill:var(--ink)}
 .nlsvg .dot{fill:var(--ink)}
+.nlsvg .dot.end{fill:var(--good)} .nlsvg .mk.end{fill:var(--good)}
+.nlsvg .arc.old{stroke:var(--muted);stroke-width:2.5;opacity:.5}
+.nlsvg .jl.old{fill:var(--muted);font-size:12px}
+.nlsvg .dot.old{fill:var(--muted);opacity:.7}
+.nlsvg .mk.old{fill:var(--muted);font-size:13px;font-weight:400}
 @media (prefers-reduced-motion: reduce){.yay,.box.bad,.box .caret{animation:none}}
 </style>
 </head>
@@ -208,10 +213,34 @@ function render(){
   renderHint();
 }
 function prevVal(i){return i===0?st.start:st.vals[i-1];}
+function renderDoneHint(el){
+  const pts=[st.start,...st.vals], end=st.vals[st.vals.length-1];
+  let lo=Math.floor(Math.min(...pts)/10)*10, hi=Math.ceil(Math.max(...pts)/10)*10;
+  if(hi-lo<10) hi=Math.min(100,lo+10); if(hi-lo<10) lo=hi-10;
+  const W=360,PX=18,Y=78,H=132,X=x=>PX+(x-lo)/(hi-lo)*(W-2*PX), dense=hi-lo>40;
+  let s=`<svg class="nlsvg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><line class="axis" x1="${PX-8}" y1="${Y}" x2="${W-PX+8}" y2="${Y}"/>`;
+  for(let x=lo;x<=hi;x++){
+    const m10=x%10===0, m5=x%5===0; if(dense&&!m5) continue;
+    const hh=m10?9:m5?6:3.5;
+    s+=`<line class="tick${m10?' big':''}" x1="${X(x)}" y1="${Y-hh}" x2="${X(x)}" y2="${Y+hh}"/>`;
+    if(m10) s+=`<text class="tl" x="${X(x)}" y="${Y+24}">${x}</text>`;
+  }
+  let v=st.start;
+  st.steps.forEach(j=>{
+    const x1=X(v),x2=X(v+j),w=Math.abs(x2-x1),hh=Math.max(12,Math.min(44,w*.5)),mx=(x1+x2)/2,c=j>0?'a':'b';
+    s+=`<path class="arc ${c}" d="M${x1} ${Y-2} Q${mx} ${Y-2-2*hh} ${x2} ${Y-2}"/><text class="jl ${c}" x="${mx}" y="${Y-hh-7}">${j>0?'+':MINUS}${Math.abs(j)}</text><circle class="dot old" cx="${x1}" cy="${Y}" r="3.5"/>`;
+    v+=j;
+  });
+  s+=`<circle class="dot" cx="${X(st.start)}" cy="${Y}" r="5"/><text class="mk" x="${X(st.start)}" y="${Y+42}">${st.start}</text>`;
+  s+=`<circle class="dot end" cx="${X(end)}" cy="${Y}" r="5"/><text class="mk end" x="${X(end)}" y="${Y+(Math.abs(X(end)-X(st.start))<26?60:42)}">${end}</text></svg>`;
+  const txt=`${st.start} `+st.steps.map(j=>`${j>0?'+':MINUS} ${Math.abs(j)}`).join(' ')+` = ${end}`;
+  el.innerHTML=`<div class="txt">${txt}</div>`+s;
+}
 function renderHint(){
   const el=$('#hint');
-  if(!st.showHint||st.done||st.cur<0){el.hidden=true;return;}
+  if(!st.showHint){el.hidden=true;return;}
   el.hidden=false;
+  if(st.done||st.cur<0){renderDoneHint(el);return;}
   const a=prevVal(st.cur), s=st.steps[st.cur], sg=s>0?1:-1, abs=Math.abs(s), op=s>0?'+':MINUS;
   const jumps=[];
   if(abs>=10){jumps.push(sg*10);}
@@ -225,9 +254,10 @@ function renderHint(){
   const end=a+s, split=jumps.length>1;
   let html=`<div class="txt">${txt}</div>`;
   if(split) html+=`<div class="small">${t('tenFirst')}</div><div class="txt">${lines.join('<br>')}</div>`;
-  let lo=Math.floor(Math.min(a,end)/10)*10, hi=Math.ceil(Math.max(a,end)/10)*10;
+  const pts=[st.start]; for(let i=0;i<st.cur;i++) pts.push(st.vals[i]); pts.push(end);
+  let lo=Math.floor(Math.min(...pts)/10)*10, hi=Math.ceil(Math.max(...pts)/10)*10;
   if(hi-lo<10) hi=Math.min(100,lo+10); if(hi-lo<10) lo=hi-10;
-  const W=360,PX=18,Y=78,H=132,X=x=>PX+(x-lo)/(hi-lo)*(W-2*PX), dense=hi-lo>30;
+  const W=360,PX=18,Y=78,H=132,X=x=>PX+(x-lo)/(hi-lo)*(W-2*PX), dense=hi-lo>40;
   let s2=`<svg class="nlsvg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><line class="axis" x1="${PX-8}" y1="${Y}" x2="${W-PX+8}" y2="${Y}"/>`;
   for(let x=lo;x<=hi;x++){
     const m10=x%10===0, m5=x%5===0; if(dense&&!m5) continue;
@@ -235,6 +265,13 @@ function renderHint(){
     s2+=`<line class="tick${m10?' big':''}" x1="${X(x)}" y1="${Y-hh}" x2="${X(x)}" y2="${Y+hh}"/>`;
     if(m10) s2+=`<text class="tl" x="${X(x)}" y="${Y+24}">${x}</text>`;
   }
+  let pv=st.start;
+  for(let i=0;i<st.cur;i++){
+    const j=st.steps[i],x1=X(pv),x2=X(pv+j),w=Math.abs(x2-x1),hh=Math.max(12,Math.min(40,w*.5)),mx=(x1+x2)/2;
+    s2+=`<path class="arc old" d="M${x1} ${Y-2} Q${mx} ${Y-2-2*hh} ${x2} ${Y-2}"/><text class="jl old" x="${mx}" y="${Y-hh-7}">${j>0?'+':MINUS}${Math.abs(j)}</text><circle class="dot old" cx="${x1}" cy="${Y}" r="3.5"/>`;
+    pv+=j;
+  }
+  if(st.cur>0&&st.start%10!==0&&Math.abs(X(st.start)-X(a))>26) s2+=`<text class="mk old" x="${X(st.start)}" y="${Y+42}">${st.start}</text>`;
   v=a;
   jumps.forEach((j,k)=>{
     const x1=X(v),x2=X(v+j),w=Math.abs(x2-x1),hh=Math.max(14,Math.min(50,w*.55)),mx=(x1+x2)/2,c=k===0?'a':'b';
