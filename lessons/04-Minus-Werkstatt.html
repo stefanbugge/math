@@ -252,7 +252,7 @@ const LV={
   hard:{gen:()=>{let b; do b=rand(12,59); while(b%10===0); return [rand(31,99),b];},cross:.7}
 };
 const st={lv:'easy',a:0,b:0,input:'',state:'',done:false,streak:0,msg:'',msgCls:'',
-  mat:true,showHint:false,rods:[],frames:[],newFrame:-1,prev:''};
+  mat:false,showHint:false,rods:[],frames:[],newFrame:-1,prev:''};
 
 function genTask(){
   const L=LV[st.lv], wantCross=Math.random()<L.cross;
@@ -390,7 +390,7 @@ function swapTen(){
 
 document.addEventListener('click',e=>{
   const k=e.target.closest('[data-n]'); if(k){typeKey(k.dataset.n);return;}
-  const lv=e.target.closest('[data-lv]'); if(lv){st.lv=lv.dataset.lv;newTask();return;}
+  const lv=e.target.closest('[data-lv]'); if(lv){st.lv=lv.dataset.lv;saveLevel();newTask();return;}
   const r=e.target.closest('[data-rod]'); if(r){const i=+r.dataset.rod; st.rods[i]=!st.rods[i]; render();return;}
   const o=e.target.closest('[data-one]'); if(o){const [k,j]=o.dataset.one.split('-').map(Number); st.frames[k][j]=!st.frames[k][j]; render();return;}
 });
@@ -416,6 +416,12 @@ function applyLang(){
   st.msg=''; st.msgCls=''; render();
 }
 $('#langBtn').onclick=()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('mwlang',lang);}catch(e){}applyLang();};
+
+/* the level lives in the URL (?level=mid), so a bookmark or reload keeps it */
+function saveLevel(){
+  try{const u=new URL(location.href); u.searchParams.set('level',st.lv); history.replaceState(null,'',u);}catch(e){}
+}
+{const q=new URLSearchParams(location.search).get('level'); if(q&&Object.hasOwn(LV,q)) st.lv=q;}
 
 newTask(); applyLang();
 </script>
