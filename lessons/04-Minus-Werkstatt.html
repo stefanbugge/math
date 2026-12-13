@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minus-Werkstatt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fdfdfb; --grid:#dfe8f3; --ink:#1d2a3a; --muted:#5b6778; --line:#c9d3df;
+  --ten:#2563c9; --ten-soft:#dbe6f8; --one:#d93a3a; --one-soft:#fbe0de;
+  --mark:#f5c400; --mark-soft:#fff3bf;
+  --good:#1d8a5a; --good-soft:#d9f2e5; --bad:#c0392b; --bad-soft:#fbe0de;
+  --btn:#ffffff; --on-ten:#ffffff;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#1d2823; --grid:#26332d; --ink:#eef2ea; --muted:#a8b5ad; --line:#3a4a42;
+    --ten:#7fb0ff; --ten-soft:#253446; --one:#ff7b6e; --one-soft:#45282a;
+    --mark:#ffd84d; --mark-soft:#4a4325;
+    --good:#5fd39b; --good-soft:#1f4232; --bad:#ff7b6e; --bad-soft:#4a2826;
+    --btn:#24302a; --on-ten:#0f1a24; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1d2823; --grid:#26332d; --ink:#eef2ea; --muted:#a8b5ad; --line:#3a4a42;
+  --ten:#7fb0ff; --ten-soft:#253446; --one:#ff7b6e; --one-soft:#45282a;
+  --mark:#ffd84d; --mark-soft:#4a4325;
+  --good:#5fd39b; --good-soft:#1f4232; --bad:#ff7b6e; --bad-soft:#4a2826;
+  --btn:#24302a; --on-ten:#0f1a24; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; color:var(--ink); background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:20px 20px;
+  font-family:"Andika","Comic Neue","Trebuchet MS",system-ui,sans-serif;
+  font-size:17px; line-height:1.45; -webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:620px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:30px;line-height:1.1;margin:4px 0}
+h1 .minus{color:var(--one)}
+button{
+  font:inherit;font-weight:700;color:var(--ink);background:var(--btn);
+  border:2px solid var(--ink);border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer;
+}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--ten);border-color:var(--ten);color:var(--on-ten)}
+button.sel{background:var(--ink);color:var(--paper)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.levels{margin:14px 0}
+.sheet{background:var(--paper);border:2px solid var(--line);border-radius:6px;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.small{font-size:15px;color:var(--muted)}
+.streak{font-weight:700;color:var(--muted);font-size:15px}
+.c-ten{color:var(--ten)} .c-one{color:var(--one)}
+
+/* Task */
+.task{display:flex;align-items:center;justify-content:center;gap:.3em;padding:14px 0 4px;
+  font-size:clamp(32px,9vw,46px);font-weight:700;font-variant-numeric:tabular-nums}
+.task .op{color:var(--one)}
+.ans{
+  width:2.3em;height:1.35em;font-size:inherit;padding:0;border-width:3px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;
+}
+.ans.cur{background:var(--mark-soft);border-color:var(--mark);box-shadow:0 0 0 3px var(--mark)}
+.ans.ok{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.ans.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad);animation:shake .35s}
+.ans.shown{color:var(--muted);border-style:dashed}
+.ans .caret{display:inline-block;width:3px;height:.8em;background:var(--ink);margin-left:3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.probe{text-align:center;min-height:26px;font-size:17px;color:var(--muted);font-variant-numeric:tabular-nums}
+.msg{min-height:30px;font-weight:700;text-align:center;margin:4px 0}
+.msg.good{color:var(--good)} .msg.bad{color:var(--bad)}
+.yay{animation:yay .6s ease-out}
+@keyframes yay{30%{transform:scale(1.12) rotate(-3deg)}60%{transform:scale(1.05) rotate(2deg)}}
+
+/* Counters: tens rods and ones dots */
+.mat{margin-top:12px;padding-top:12px;border-top:2px dashed var(--line)}
+.matInfo{font-weight:700;min-height:26px}
+.matInfo.good{color:var(--good)} .matInfo.bad{color:var(--bad)}
+.board{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:10px}
+.col h3{margin:0 0 6px;font-size:16px}
+.rods{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;min-height:150px}
+.rod{
+  position:relative;display:grid;grid-template-rows:repeat(10,11px);gap:2px;padding:3px;
+  min-width:0;min-height:0;background:var(--ten-soft);border:2px solid var(--ten-soft);border-radius:5px;
+}
+.rod i{width:12px;background:var(--ten);border-radius:2px}
+.rod.x{opacity:.4}
+.rod.x::after{
+  content:'';position:absolute;inset:-2px;border-radius:5px;
+  background:linear-gradient(to top right,transparent calc(50% - 2px),var(--ink) calc(50% - 2px),var(--ink) calc(50% + 2px),transparent calc(50% + 2px));
+}
+.frames{display:flex;flex-wrap:wrap;gap:10px}
+.frame{display:grid;grid-template-columns:repeat(5,32px);gap:6px;padding:6px;border:2px solid var(--line);border-radius:8px;width:max-content}
+.frame.new{animation:pop .4s ease-out}
+.dot{
+  position:relative;width:32px;height:32px;min-width:0;min-height:0;padding:0;
+  border-radius:50%;border:2px solid var(--one);background:var(--one);
+}
+.dot.x{background:transparent;border-style:dashed;opacity:.8}
+.dot.x::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:20px;line-height:1}
+.slot{width:32px;height:32px;border-radius:50%;border:2px dashed var(--line)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.matTools{margin-top:12px}
+.flash{min-height:24px;font-weight:700;color:var(--ten);opacity:0;transition:opacity .3s}
+.flash.show{opacity:1}
+
+/* Keypad */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:8px auto 0}
+.pad button{min-height:54px;font-size:24px}
+.pad .check{background:var(--good);border-color:var(--good);color:var(--paper);font-size:18px}
+.tools{justify-content:center;margin-top:14px}
+
+/* Hint */
+.hint{margin-top:14px;border-left:4px solid var(--mark);padding:4px 0 4px 12px}
+.hint .txt{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.hint .res{color:var(--good)}
+.nlsvg{width:100%;max-width:520px;display:block;margin-top:6px}
+.nlsvg .axis{stroke:var(--ink);stroke-width:2}
+.nlsvg .tick{stroke:var(--ink);stroke-width:1}
+.nlsvg .tick.big{stroke-width:2}
+.nlsvg .tl{fill:var(--muted);font-size:12px;text-anchor:middle}
+.nlsvg .arc{fill:none;stroke-width:3;stroke-linecap:round}
+.nlsvg .arc.ten{stroke:var(--ten)} .nlsvg .arc.one{stroke:var(--one)}
+.nlsvg .ah.ten{fill:var(--ten)} .nlsvg .ah.one{fill:var(--one)}
+.nlsvg .jl{font-size:14px;font-weight:700;text-anchor:middle}
+.nlsvg .jl.ten{fill:var(--ten)} .nlsvg .jl.one{fill:var(--one)}
+.nlsvg .mk{font-size:15px;font-weight:700;text-anchor:middle;fill:var(--ink)}
+.nlsvg .mk.end{fill:var(--good)}
+.nlsvg .dot{fill:var(--ink)} .nlsvg .dot.mid{fill:var(--muted)} .nlsvg .dot.end{fill:var(--good)}
+.tip{margin-top:16px;font-size:15px;color:var(--muted);border-left:4px solid var(--mark);padding:2px 0 2px 10px}
+@media (prefers-reduced-motion: reduce){.yay,.ans.bad,.ans .caret,.frame.new{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title"></h1>
+    <button id="langBtn" aria-label="Sprache / Language">EN</button>
+  </header>
+
+  <div class="row levels">
+    <button data-lv="easy" data-i18n="easy"></button>
+    <button data-lv="mid" data-i18n="mid"></button>
+    <button data-lv="hard" data-i18n="hard"></button>
+  </div>
+
+  <div class="sheet">
+    <div class="top">
+      <span class="small" data-i18n="task"></span>
+      <span class="streak" id="streak"></span>
+    </div>
+    <div class="task" id="task"></div>
+    <div class="probe" id="probe"></div>
+    <div class="msg" id="msg"></div>
+
+    <div class="mat" id="mat">
+      <div class="matInfo" id="matInfo"></div>
+      <div class="board">
+        <div class="col"><h3 class="c-ten" id="tensL"></h3><div class="rods" id="rods"></div></div>
+        <div class="col"><h3 class="c-one" id="onesL"></h3><div class="frames" id="frames"></div></div>
+      </div>
+      <div class="row matTools">
+        <button id="swapBtn" data-i18n="swap"></button>
+        <button id="resetBtn" data-i18n="reset"></button>
+      </div>
+      <div class="flash" id="flash"></div>
+    </div>
+
+    <div class="pad">
+      <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+      <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+      <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+      <button data-n="del" aria-label="Löschen">⌫</button><button data-n="0">0</button>
+      <button data-n="check" class="check" data-i18n="check"></button>
+    </div>
+    <div class="row tools">
+      <button id="newBtn" class="go" data-i18n="new"></button>
+      <button id="matBtn" data-i18n="matBtn"></button>
+      <button id="hintBtn" data-i18n="hint"></button>
+      <button id="solBtn" data-i18n="solution"></button>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+  <p class="tip" data-i18n="tip"></p>
+</div>
+
+<script>
+const T={
+  de:{title:'Minus<span class="minus">−</span>Werkstatt',doc:'Minus-Werkstatt',
+    easy:'Leicht',mid:'Mittel',hard:'Schwer',task:'Wie viel bleibt übrig?',
+    check:'Prüfen',new:'Neue Aufgabe',matBtn:'Plättchen',hint:'Tipp',solution:'Lösung',
+    tens:'Zehner',ones:'Einer',swap:'1 Zehner → 10 Einer',reset:'Neu legen',
+    tenLabel:'Zehnerstange',oneLabel:'Einer-Plättchen',
+    streak:n=>`Gelöst: ${n}`,
+    take:(b,n)=>`Nimm ${b} weg. Weggenommen: ${n}`,
+    enough:'Genau richtig weggenommen! Wie viele sind noch übrig?',
+    tooMany:n=>`Das sind ${n} zu viele. Tippe eins nochmal an, um es zurückzulegen.`,
+    noOnes:'Keine Einer mehr? Tausche einen Zehner in 10 Einer!',
+    swapped:'1 Zehner = 10 Einer!',
+    wrong:'Noch nicht. Probier es nochmal – die Plättchen oder der Tipp helfen dir.',
+    good:['Richtig! 🎉','Genau! ⭐','Super gerechnet! 🚀','Klasse! 🎈','Stimmt! 🌟'],
+    shown:'So geht’s. Versuch die nächste!',
+    probe:'Probe',
+    leadS:'Erst zurück bis zum Zehner, dann weiter:',
+    leadT:'Erst die Zehner, dann die Einer:',
+    leadTS:'Erst die Zehner, dann zurück bis zum Zehner, dann der Rest:',
+    addUp:(b,a)=>`Oder rechne plus: ${b} + ? = ${a}`,
+    tip:'Wenn es bei den Einern nicht reicht, wird ein Zehner in 10 Einer getauscht. Mit der Probe siehst du, ob es stimmt: Ergebnis plus weggenommen gibt wieder die Startzahl.'},
+  en:{title:'Minus<span class="minus">−</span>Workshop',doc:'Minus Workshop',
+    easy:'Easy',mid:'Medium',hard:'Hard',task:'How many are left?',
+    check:'Check',new:'New task',matBtn:'Blocks',hint:'Hint',solution:'Solution',
+    tens:'Tens',ones:'Ones',swap:'1 ten → 10 ones',reset:'Start over',
+    tenLabel:'Ten rod',oneLabel:'One counter',
+    streak:n=>`Solved: ${n}`,
+    take:(b,n)=>`Take away ${b}. Taken so far: ${n}`,
+    enough:'Exactly right! How many are left?',
+    tooMany:n=>`That’s ${n} too many. Tap one again to put it back.`,
+    noOnes:'No ones left? Swap a ten for 10 ones!',
+    swapped:'1 ten = 10 ones!',
+    wrong:'Not yet. Try again – the blocks or the hint can help.',
+    good:['Correct! 🎉','Exactly! ⭐','Great calculating! 🚀','Brilliant! 🎈','Right! 🌟'],
+    shown:'That’s how it goes. Try the next one!',
+    probe:'Check',
+    leadS:'First back to the ten, then the rest:',
+    leadT:'First the tens, then the ones:',
+    leadTS:'First the tens, then back to the ten, then the rest:',
+    addUp:(b,a)=>`Or count up: ${b} + ? = ${a}`,
+    tip:'When there aren’t enough ones, swap a ten for 10 ones. The check shows if you’re right: answer plus what you took away gives the start number again.'}
+};
+let lang='de';
+try{const s=localStorage.getItem('mwlang'); if(s==='de'||s==='en') lang=s;}catch(e){}
+const t=k=>T[lang][k], $=s=>document.querySelector(s), rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), pick=a=>a[Math.floor(Math.random()*a.length)];
+const MINUS='−';
+
+/* ---------- tasks ----------
+   cross = the ones digit of a is smaller than that of b, so a ten has to be broken up. */
+const LV={
+  easy:{gen:()=>[rand(11,19),rand(2,9)],cross:.75},
+  mid:{gen:()=>[rand(21,99),rand(3,9)],cross:.75},
+  hard:{gen:()=>{let b; do b=rand(12,59); while(b%10===0); return [rand(31,99),b];},cross:.7}
+};
+const st={lv:'easy',a:0,b:0,input:'',state:'',done:false,streak:0,msg:'',msgCls:'',
+  mat:true,showHint:false,rods:[],frames:[],newFrame:-1,prev:''};
+
+function genTask(){
+  const L=LV[st.lv], wantCross=Math.random()<L.cross;
+  for(;;){
+    const [a,b]=L.gen(), cross=a%10<b%10;
+    if(a-b<1||cross!==wantCross||`${a}-${b}`===st.prev) continue;
+    return [a,b];
+  }
+}
+function newTask(){
+  [st.a,st.b]=genTask(); st.prev=`${st.a}-${st.b}`;
+  st.input=''; st.state=''; st.done=false; st.msg=''; st.msgCls='';
+  resetMat(); render();
+}
+function resetMat(){
+  st.rods=Array(Math.floor(st.a/10)).fill(false);
+  st.frames=[Array(st.a%10).fill(false)];   // each frame holds up to 10 ones
+  st.newFrame=-1;
+}
+const ones=()=>st.frames.flat();
+const taken=()=>st.rods.filter(Boolean).length*10+ones().filter(Boolean).length;
+
+/* ---------- render ---------- */
+function render(){
+  const cur=!st.done;
+  $('#task').innerHTML=`<span>${st.a}</span><span class="op">${MINUS}</span><span>${st.b}</span><span>=</span>`+
+    `<button class="ans ${st.state} ${cur?'cur':''}" id="ans" aria-label="?">${st.input}${cur?'<span class="caret"></span>':''}</button>`;
+  $('#probe').textContent=st.done?`${t('probe')}: ${st.a-st.b} + ${st.b} = ${st.a} ✓`:'';
+  const m=$('#msg'); m.textContent=st.msg; m.className='msg '+st.msgCls;
+  $('#streak').textContent=t('streak')(st.streak);
+  document.querySelectorAll('[data-lv]').forEach(b=>b.classList.toggle('sel',b.dataset.lv===st.lv));
+  $('#matBtn').classList.toggle('sel',st.mat); $('#hintBtn').classList.toggle('sel',st.showHint);
+  renderMat(); renderHint();
+}
+function renderMat(){
+  const el=$('#mat'); el.hidden=!st.mat; if(!st.mat) return;
+  const n=taken(), intact=st.rods.filter(x=>!x).length, onesLeft=ones().filter(x=>!x).length;
+  const info=$('#matInfo');
+  if(n===st.b){info.textContent=t('enough');info.className='matInfo good';}
+  else if(n>st.b){info.textContent=t('tooMany')(n-st.b);info.className='matInfo bad';}
+  else if(onesLeft===0&&intact>0&&st.b-n<10){info.textContent=t('take')(st.b,n)+' – '+t('noOnes');info.className='matInfo';}
+  else{info.textContent=t('take')(st.b,n);info.className='matInfo';}
+  $('#tensL').textContent=t('tens'); $('#onesL').textContent=t('ones');
+  $('#rods').innerHTML=st.rods.map((x,i)=>`<button class="rod${x?' x':''}" data-rod="${i}" aria-label="${t('tenLabel')}" aria-pressed="${x}">${'<i></i>'.repeat(10)}</button>`).join('');
+  let f='';
+  st.frames.forEach((fr,k)=>{
+    if(!fr.length&&st.frames.length>1) return;
+    f+=`<div class="frame${k===st.newFrame?' new':''}">`;
+    for(let j=0;j<10;j++){
+      f+=j<fr.length?`<button class="dot${fr[j]?' x':''}" data-one="${k}-${j}" aria-label="${t('oneLabel')}" aria-pressed="${fr[j]}"></button>`:'<span class="slot"></span>';
+    }
+    f+='</div>';
+  });
+  $('#frames').innerHTML=f; st.newFrame=-1;
+  $('#swapBtn').disabled=intact===0;
+}
+function jumps(a,b){
+  const js=[]; let v=a;
+  const tens=Math.floor(b/10)*10, ones=b%10;
+  if(tens){js.push(tens); v-=tens;}
+  if(ones){const gap=v%10; if(gap>0&&gap<ones) js.push(gap,ones-gap); else js.push(ones);}
+  return js;
+}
+function renderHint(){
+  const el=$('#hint');
+  if(!st.showHint){el.hidden=true;return;}
+  el.hidden=false;
+  const {a,b}=st, res=a-b, js=jumps(a,b), done=st.done, ans=done?`<span class="res">${res}</span>`:'?';
+  const cls=j=>j>=10?'ten':'one';
+  let html=`<div class="txt">${a} ${MINUS} ${b} = ${ans}</div>`;
+  if(js.length>1){
+    const hasT=b>=10, lead=hasT?(js.length>2?'leadTS':'leadT'):'leadS';
+    let v=a; const lines=js.map((j,k)=>{const r=v-j, s=`${v} ${MINUS} <span class="c-${cls(j)}">${j}</span> = ${k===js.length-1?ans:r}`; v=r; return s;});
+    html+=`<div class="small">${t(lead)}</div><div class="txt">${lines.join('<br>')}</div>`;
+  }
+  // Number line, jumping backwards
+  let lo=Math.floor(res/10)*10, hi=Math.ceil(a/10)*10;
+  if(hi-lo<10) hi=lo+10;
+  const W=360,PX=18,Y=86,H=140,X=x=>PX+(x-lo)/(hi-lo)*(W-2*PX), dense=hi-lo>40;
+  let s=`<svg class="nlsvg" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><defs>`+
+    ['ten','one'].map(c=>`<marker id="ah-${c}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="ah ${c}" d="M0 0L10 5L0 10z"/></marker>`).join('')+
+    `</defs><line class="axis" x1="${PX-8}" y1="${Y}" x2="${W-PX+8}" y2="${Y}"/>`;
+  for(let x=lo;x<=hi;x++){
+    const m10=x%10===0, m5=x%5===0; if(dense&&!m5) continue;
+    const hh=m10?9:m5?6:3.5;
+    s+=`<line class="tick${m10?' big':''}" x1="${X(x)}" y1="${Y-hh}" x2="${X(x)}" y2="${Y+hh}"/>`;
+    if(m10) s+=`<text class="tl" x="${X(x)}" y="${Y+24}">${x}</text>`;
+  }
+  let v=a;
+  js.forEach((j,k)=>{
+    const x1=X(v),x2=X(v-j),w=Math.abs(x2-x1),hh=Math.max(14,Math.min(46,w*.5)),mx=(x1+x2)/2,c=cls(j);
+    s+=`<path class="arc ${c}" d="M${x1} ${Y-2} Q${mx} ${Y-2-2*hh} ${x2} ${Y-2}" marker-end="url(#ah-${c})"/>`+
+       `<text class="jl ${c}" x="${mx}" y="${Y-hh-8}">${MINUS}${j}</text>`;
+    if(k>0) s+=`<circle class="dot mid" cx="${x1}" cy="${Y}" r="3.5"/>`;
+    v-=j;
+  });
+  s+=`<circle class="dot" cx="${X(a)}" cy="${Y}" r="5"/>`;
+  if(a%10!==0) s+=`<text class="mk" x="${X(a)}" y="${Y+42}">${a}</text>`;
+  const close=Math.abs(X(res)-X(a))<26;
+  s+=`<circle class="dot${done?' end':''}" cx="${X(res)}" cy="${Y}" r="5"/><text class="mk${done?' end':''}" x="${X(res)}" y="${Y+(close?60:42)}">${done?res:'?'}</text></svg>`;
+  html+=s+`<div class="small">${t('addUp')(b,a)}</div>`;
+  el.innerHTML=html;
+}
+
+/* ---------- input ---------- */
+function setMsg(x,c){st.msg=x;st.msgCls=c||'';}
+function typeKey(k){
+  if(st.done) return;
+  if(k==='check') return check();
+  if(k==='del') st.input=st.input.slice(0,-1);
+  else if(st.input.length<2&&!(st.input===''&&k==='0')) st.input+=k;
+  st.state=''; setMsg(''); render();
+}
+function check(){
+  if(st.done||st.input==='') return;
+  if(+st.input===st.a-st.b){
+    st.state='ok'; st.done=true; st.streak++; setMsg(pick(t('good')),'good yay'); render();
+  } else {
+    st.state=''; render();
+    requestAnimationFrame(()=>{st.state='bad';setMsg(t('wrong'),'bad');render();});
+  }
+}
+let flashTimer;
+function flash(msg){
+  const el=$('#flash'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(flashTimer); flashTimer=setTimeout(()=>el.classList.remove('show'),1800);
+}
+function swapTen(){
+  const i=st.rods.lastIndexOf(false); if(i<0) return;
+  st.rods.splice(i,1);
+  // The ten goes into a frame of its own, so it is visible as "one ten became ten ones".
+  st.frames.push(Array(10).fill(false)); st.newFrame=st.frames.length-1;
+  flash(t('swapped')); render();
+}
+
+document.addEventListener('click',e=>{
+  const k=e.target.closest('[data-n]'); if(k){typeKey(k.dataset.n);return;}
+  const lv=e.target.closest('[data-lv]'); if(lv){st.lv=lv.dataset.lv;newTask();return;}
+  const r=e.target.closest('[data-rod]'); if(r){const i=+r.dataset.rod; st.rods[i]=!st.rods[i]; render();return;}
+  const o=e.target.closest('[data-one]'); if(o){const [k,j]=o.dataset.one.split('-').map(Number); st.frames[k][j]=!st.frames[k][j]; render();return;}
+});
+document.addEventListener('keydown',e=>{
+  if(/^[0-9]$/.test(e.key)) typeKey(e.key);
+  else if(e.key==='Backspace') typeKey('del');
+  else if(e.key==='Enter'){e.preventDefault(); st.done?newTask():check();}
+});
+$('#newBtn').onclick=newTask;
+$('#swapBtn').onclick=swapTen;
+$('#resetBtn').onclick=()=>{resetMat();render();};
+$('#matBtn').onclick=()=>{st.mat=!st.mat;render();};
+$('#hintBtn').onclick=()=>{st.showHint=!st.showHint;render();};
+$('#solBtn').onclick=()=>{
+  if(st.done) return;
+  st.input=String(st.a-st.b); st.state='shown'; st.done=true; setMsg(t('shown')); render();
+};
+function applyLang(){
+  document.documentElement.lang=lang; document.title=t('doc');
+  $('#title').innerHTML=t('title');
+  $('#langBtn').textContent=lang==='de'?'EN':'DE';
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  st.msg=''; st.msgCls=''; render();
+}
+$('#langBtn').onclick=()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('mwlang',lang);}catch(e){}applyLang();};
+
+newTask(); applyLang();
+</script>
+</body>
+</html>
