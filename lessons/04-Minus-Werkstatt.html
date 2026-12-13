@@ -248,7 +248,7 @@ const MINUS='−';
    cross = the ones digit of a is smaller than that of b, so a ten has to be broken up. */
 const LV={
   easy:{gen:()=>[rand(11,19),rand(2,9)],cross:.75},
-  mid:{gen:()=>[rand(21,99),rand(3,9)],cross:.75},
+  mid:{gen:()=>{let b; do b=rand(11,89); while(b%10===0); return [rand(21,99),b];},cross:0},   // tens minus tens, ones minus ones
   hard:{gen:()=>{let b; do b=rand(12,59); while(b%10===0); return [rand(31,99),b];},cross:.7}
 };
 const st={lv:'easy',a:0,b:0,input:'',state:'',done:false,streak:0,msg:'',msgCls:'',
